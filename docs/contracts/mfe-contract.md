@@ -23,9 +23,10 @@ Changes to this file need a PR and a heads-up to the whole team.
 
 `react`, `react-dom` and `react-router-dom` are shared singletons.
 Versions are pinned in the root `package.json`. Do not change them in your
-own app. Versions: react X.Y.Z, react-dom X.Y.Z, react-router-dom X.Y.Z
-(fill in once pinned).
-
+own app. 
+Versions: react 19.3.1, react-dom 19.3.1, react-router-dom 7.18.8,
+@module-federation/vite 1.26.1.
+A new MFE must use exactly these versions. Copy apps/courses as the starting point.
 ## 4. Running standalone
 
 Every MFE must also run alone on its own port (`npm run dev`) with a small
