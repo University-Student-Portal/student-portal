@@ -5,7 +5,8 @@
   "description": "Micro-frontend University Student Portal",
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "services/*"
   ],
   "scripts": {
     "test": "echo \"No tests yet\" && exit 0",
