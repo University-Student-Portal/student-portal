@@ -1,0 +1,91 @@
+openapi: 3.0.3
+info:
+  title: Courses Service
+  version: 0.1.0
+  description: Course catalogue and student enrolment. Requires a JWT issued by the Auth service.
+servers:
+  - url: http://localhost:4002
+security:
+  - bearerAuth: []
+paths:
+  /courses:
+    get:
+      summary: List all courses
+      responses:
+        '200':
+          description: The course catalogue
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Course' }
+        '401': { description: Missing, invalid or expired token }
+  /courses/{id}:
+    get:
+      summary: Get one course
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: The course
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Course' }
+        '401': { description: Missing, invalid or expired token }
+        '404': { description: Course not found }
+  /enrollments:
+    post:
+      summary: Enrol the current student in a course (student role only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courseId]
+              properties:
+                courseId: { type: string }
+      responses:
+        '201':
+          description: Enrolled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Enrollment' }
+        '400': { description: courseId missing }
+        '401': { description: Missing, invalid or expired token }
+        '403': { description: Only students can enrol }
+        '404': { description: Course not found }
+        '409': { description: Already enrolled in this course }
+  /enrollments/me:
+    get:
+      summary: List the current student's enrollments (student role only)
+      responses:
+        '200':
+          description: The student's enrollments with course details
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Enrollment' }
+        '401': { description: Missing, invalid or expired token }
+        '403': { description: Only students have enrollments }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Course:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        title: { type: string }
+        instructor: { type: string }
+        credits: { type: integer }
+        description: { type: string }
+    Enrollment:
+      type: object
+      properties:
+        id: { type: string }
+        courseId: { type: string }
+        enrolledAt: { type: string, format: date-time }
+        course: { $ref: '#/components/schemas/Course' }

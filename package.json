@@ -10,8 +10,7 @@
   ],
   "scripts": {
     "test": "echo \"No tests yet\" && exit 0",
-"dev": "concurrently -n auth,courses,grades,payments,shell \"npm run dev -w auth-service\" \"npm run dev -w courses\" \"npm run dev -w grades\" \"npm run dev -w payments\" \"npm run dev -w shell\""
-  },
+"dev": "concurrently -n auth,courses-api,courses,grades,payments,shell \"npm run dev -w auth-service\" \"npm run dev -w courses-api\" \"npm run dev -w courses\" \"npm run dev -w grades\" \"npm run dev -w payments\" \"npm run dev -w shell\""  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/University-Student-Portal/student-portal.git"
