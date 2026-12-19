@@ -9,7 +9,8 @@ export default function Layout() {
   return (
     <>
       <nav>
-        <Link to="/">Home</Link> <Link to="/courses">Courses</Link>
+        <Link to="/">Home</Link> <Link to="/courses">Courses</Link>{' '}
+<Link to="/grades">Grades</Link> <Link to="/payments">Payments</Link>
         <span>
           {user?.name} ({user?.role}){' '}
           <button type="button" onClick={logout}>Log out</button>
