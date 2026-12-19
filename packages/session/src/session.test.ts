@@ -30,4 +30,8 @@ describe('session', () => {
     expect(callback).toHaveBeenCalledTimes(2)
     off()
   })
+  it('returns a stable user object between reads', async () => {
+  await login('student@portal.test', 'student123')
+  expect(getUser()).toBe(getUser())
+})
 })

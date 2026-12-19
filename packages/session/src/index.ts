@@ -29,13 +29,19 @@ const DEMO_ACCOUNTS = [
   },
 ]
 
+let cachedRaw: string | null = null
+let cachedSession: StoredSession | null = null
+
 function read(): StoredSession | null {
+  const raw = localStorage.getItem(KEY)
+  if (raw === cachedRaw) return cachedSession
+  cachedRaw = raw
   try {
-    const raw = localStorage.getItem(KEY)
-    return raw ? (JSON.parse(raw) as StoredSession) : null
+    cachedSession = raw ? (JSON.parse(raw) as StoredSession) : null
   } catch {
-    return null
+    cachedSession = null
   }
+  return cachedSession
 }
 
 function notify() {
@@ -72,5 +78,9 @@ export function logout(): void {
 
 export function onSessionChange(callback: () => void): () => void {
   window.addEventListener(EVENT, callback)
-  return () => window.removeEventListener(EVENT, callback)
+  window.addEventListener('storage', callback) // keeps other browser tabs in sync
+  return () => {
+    window.removeEventListener(EVENT, callback)
+    window.removeEventListener('storage', callback)
+  }
 }
