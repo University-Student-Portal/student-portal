@@ -1,0 +1,18 @@
+{
+  "name": "@portal/session",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "vitest": "^5.1.2"
+  }
+}
