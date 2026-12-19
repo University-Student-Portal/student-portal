@@ -31,10 +31,12 @@ export default function App() {
               path="/grades/*"
               element={<RemoteBoundary name="Grades"><Grades /></RemoteBoundary>}
             />
-            <Route
-              path="/payments/*"
-              element={<RemoteBoundary name="Payments"><Payments /></RemoteBoundary>}
-            />
+          <Route element={<RequireAuth roles={['student']} />}>
+  <Route
+    path="/payments/*"
+    element={<RemoteBoundary name="Payments"><Payments /></RemoteBoundary>}
+  />
+</Route>
           </Route>
         </Route>
       </Routes>

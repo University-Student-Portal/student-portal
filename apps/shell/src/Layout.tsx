@@ -1,19 +1,26 @@
 import { Suspense } from 'react'
-import { Link, Outlet } from 'react-router-dom'
+import { NavLink, Outlet } from 'react-router-dom'
 import { logout } from '@portal/session'
+import { navFor } from './navigation'
 import { useUser } from './useUser'
 
 export default function Layout() {
   const user = useUser()
+  if (!user) return null
 
   return (
     <>
       <nav>
-        <Link to="/">Home</Link> <Link to="/courses">Courses</Link>{' '}
-<Link to="/grades">Grades</Link> <Link to="/payments">Payments</Link>
+        {navFor(user.role).map((item) => (
+          <NavLink key={item.to} to={item.to} end={item.to === '/'}>
+            {item.label}
+          </NavLink>
+        ))}
         <span>
-          {user?.name} ({user?.role}){' '}
-          <button type="button" onClick={logout}>Log out</button>
+          {user.name} ({user.role}){' '}
+          <button type="button" onClick={logout}>
+            Log out
+          </button>
         </span>
       </nav>
       <Suspense fallback={<p>Loading…</p>}>
