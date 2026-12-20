@@ -23,30 +23,31 @@ export default function Login() {
       setError(err instanceof Error ? err.message : 'Login failed')
     }
   }
-
   return (
-    <main>
-      <h1>Student Portal</h1>
-      <form onSubmit={handleSubmit}>
-        <label>
-          Email
-          <input value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        <button type="submit">Sign in</button>
-        {error && <p role="alert">{error}</p>}
-      </form>
-      <p>
-        Demo accounts: student@portal.test / student123, registrar@portal.test /
-        registrar123
-      </p>
-    </main>
+    <div className="login-page">
+      <div className="login-card">
+        <h1>Student Portal</h1>
+        <form onSubmit={handleSubmit}>
+          <label>
+            Email
+            <input value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          <label>
+            Password
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+          <button type="submit">Sign in</button>
+          {error && <p role="alert">{error}</p>}
+        </form>
+        <p className="hint">
+          Demo accounts: student@portal.test / student123, registrar@portal.test
+          / registrar123
+        </p>
+      </div>
+    </div>
   )
 }

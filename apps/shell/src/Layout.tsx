@@ -9,23 +9,32 @@ export default function Layout() {
   if (!user) return null
 
   return (
-    <>
-      <nav>
+    <div className="app">
+      <header className="header">
+        <span className="brand">Student Portal</span>
+        <div className="user">
+          <span>
+            {user.name} <small>({user.role})</small>
+          </span>
+          <button type="button" className="secondary" onClick={logout}>
+            Log out
+          </button>
+        </div>
+      </header>
+
+      <nav className="sidebar" aria-label="Main">
         {navFor(user.role).map((item) => (
           <NavLink key={item.to} to={item.to} end={item.to === '/'}>
             {item.label}
           </NavLink>
         ))}
-        <span>
-          {user.name} ({user.role}){' '}
-          <button type="button" onClick={logout}>
-            Log out
-          </button>
-        </span>
       </nav>
-      <Suspense fallback={<p>Loading…</p>}>
-        <Outlet />
-      </Suspense>
-    </>
+
+      <main className="content">
+        <Suspense fallback={<p>Loading…</p>}>
+          <Outlet />
+        </Suspense>
+      </main>
+    </div>
   )
 }
