@@ -24,7 +24,7 @@ export default class RemoteBoundary extends Component<Props, State> {
   render() {
     if (this.state.failed) {
       return (
-        <div role="alert">
+        <div role="alert" className="remote-error">
           <h2>{this.props.name} is unavailable</h2>
           <p>The rest of the portal is still working.</p>
           <button type="button" onClick={() => window.location.reload()}>
