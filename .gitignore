@@ -28,4 +28,5 @@ exports/
 .vscode/
 .idea/
 .DS_Store
-Thumbs.db.mf/
+Thumbs.db
+.mf/
