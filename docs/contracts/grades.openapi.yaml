@@ -1,0 +1,100 @@
+openapi: 3.0.3
+info:
+  title: Grades Service
+  version: 0.1.0
+  description: >
+    Registrars publish grades, students read their own. Requires a JWT issued by
+    the Auth service. Publishes the event grade.published (see the events contract).
+servers:
+  - url: http://localhost:4003
+security:
+  - bearerAuth: []
+paths:
+  /students:
+    get:
+      summary: List the student roster (registrar only)
+      responses:
+        '200':
+          description: The roster
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Student' }
+        '401': { description: Missing, invalid or expired token }
+        '403': { description: Registrar role required }
+  /grades:
+    get:
+      summary: List grades, optionally filtered (registrar only)
+      parameters:
+        - { name: courseId, in: query, required: false, schema: { type: string } }
+        - { name: studentId, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: Matching grades
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Grade' }
+        '401': { description: Missing, invalid or expired token }
+        '403': { description: Registrar role required }
+    put:
+      summary: Publish or update a grade for a student in a course (registrar only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [studentId, courseId, score]
+              properties:
+                studentId: { type: string }
+                courseId: { type: string }
+                score: { type: number, minimum: 0, maximum: 100 }
+      responses:
+        '200':
+          description: Existing grade updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Grade' }
+        '201':
+          description: New grade created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Grade' }
+        '400': { description: Invalid body (score must be a number from 0 to 100) }
+        '401': { description: Missing, invalid or expired token }
+        '403': { description: Registrar role required }
+        '404': { description: Student not found }
+  /grades/me:
+    get:
+      summary: List the current student's grades (student only)
+      responses:
+        '200':
+          description: The student's grades
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Grade' }
+        '401': { description: Missing, invalid or expired token }
+        '403': { description: Student role required }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Student:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+    Grade:
+      type: object
+      properties:
+        id: { type: string }
+        studentId: { type: string }
+        courseId: { type: string }
+        score: { type: number }
+        letter: { type: string, enum: [A, B, C, D, F] }
+        publishedAt: { type: string, format: date-time }
