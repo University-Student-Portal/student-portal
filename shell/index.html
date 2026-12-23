@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student portal</title><link rel="stylesheet" href="/ds.css">
+<body>
+<script type="module">
+import { me, api, esc, table, form, onSubmit, view, logout } from '/ds.js';
+const pages = { courses: 'Courses', grades: 'Grades', payments: 'Payments', notifications: 'Notifications' };
+if (!me()) {
+  document.body.innerHTML = `<main class="login"><p class="brand">Student portal</p>
+    ${form([['username', 'Username', 'autocomplete="username"'], ['password', 'Password', 'type="password" autocomplete="current-password"']], 'Log in')}
+    <p class="muted">Demo accounts: student1 / student or admin / admin</p></main>`;
+  onSubmit(document.body, async f => { sessionStorage.setItem('me', JSON.stringify(await api('auth/login', f))); location.reload(); });
+} else {
+  document.body.innerHTML = `<div class="app"><aside><div class="brand">Student portal</div>
+    <nav>${Object.entries(pages).map(([k, v]) => `<a href="#${k}">${v}</a>`).join('')}</nav>
+    <div class="user">${esc(me().name)} (${esc(me().role)})<br><button class="quiet">Log out</button></div></aside><main></main></div>`;
+  document.querySelector('.user button').onclick = logout;
+  const main = document.querySelector('main');
+  async function route() {
+    const name = Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : 'courses';
+    document.querySelectorAll('nav a').forEach(a => a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    const page = document.createElement(name === 'notifications' ? 'section' : 'mfe-' + name);
+    main.replaceChildren(page);
+    if (name === 'notifications') return view(page, pages[name], async () => table(
+      [['message', 'Message'], ['at', 'Received', v => esc(new Date(v).toLocaleString())]],
+      (await api('notification/')).reverse(), 'No notifications yet. New grades and payments appear here.'));
+    try { await import(`/mfe/${name}/mfe.js`); }
+    catch { page.textContent = `${pages[name]} is unavailable right now. The rest of the portal still works.`; }
+  }
+  addEventListener('hashchange', route);
+  route();
+}
+</script>
