@@ -1,44 +1,26 @@
+# Micro-frontend student portal (starter)
 
-# University Student Portal
+Run: `docker compose up --build`, open http://localhost:8080
+Demo logins: student1 / student, admin / admin. Tests: node --test "test/*.test.js"
 
-## Project Overview
+| Component | Provides | Requires |
+|---|---|---|
+| shell + design system | layout, login, ds.js | auth, micro-frontends |
+| mfe-courses / grades / payments | custom element mfe-* | ds.js, its API |
+| auth | login, signed token | - |
+| courses | course API | token |
+| grades | grade API | token, notification |
+| payments | payment API | provider adapter, notification |
+| notification | inbox API | token |
+| report | CSV and PDF export | grades |
 
-A micro-frontend University Student Portal developed as a Software Component Design group project.
+Composition: hierarchical (shell hosts micro-frontends). Integration: nginx gateway (mediated) for browser calls, direct HTTP between services. Reused component: nginx.
 
-The portal aims to provide students with a unified platform for accessing academic services.
+## Payments
+Mock by default. For Chapa test mode: `CHAPA_KEY=CHASECK_TEST-... docker compose up --build`.
+Pending payments are verified when the Payments page is opened.
 
-## Team Members
+## Data
+One SQLite database per service, kept in Docker volumes. `docker compose down -v` resets it.
 
-| Member | Responsibility |
-|---|---|
-| Member 1 | Shell Application and Session Package |
-| Member 2 | Courses Micro-Frontend |
-| Member 3 | Grades Micro-Frontend |
-| Member 4 | Payments Micro-Frontend |
-| Member 5 | Shared Design System |
-
-
-## Technologies
-
-- React
-- TypeScript
-- Vite
-- npm Workspaces
-- Module Federation
-- Git and GitHub
-
-## Project Structure
-
-- `apps/` — Frontend applications
-- `packages/` — Shared packages
-- `services/` — Backend services
-- `docs/contracts/` — API contracts
-- `.github/` — GitHub collaboration templates
-
-## How to Run
-
-Setup and execution instructions will be added as the applications and services are configured.
-
-## Contribution
-
-Please read [CONTRIBUTING.md](CONTRIBUTING.md) before making changes.
+This code was generated with Claude (AI).

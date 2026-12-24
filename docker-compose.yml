@@ -1,0 +1,39 @@
+services:
+  gateway:
+    image: nginx:1.27-alpine
+    ports: ["8080:80"]
+    volumes: ["./gateway/default.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [shell, mfe-courses, mfe-grades, mfe-payments, auth, courses, grades, payments, notification, report]
+  shell: { build: ./shell }
+  mfe-courses: { build: ./mfe/courses }
+  mfe-grades: { build: ./mfe/grades }
+  mfe-payments: { build: ./mfe/payments }
+  auth:
+    build: { context: ./services, args: { SERVICE: auth } }
+    environment: { SECRET: "${SECRET:-dev-secret}" }
+    volumes: ["auth-data:/data"]
+  courses:
+    build: { context: ./services, args: { SERVICE: courses } }
+    environment: { SECRET: "${SECRET:-dev-secret}" }
+    volumes: ["courses-data:/data"]
+  grades:
+    build: { context: ./services, args: { SERVICE: grades } }
+    environment: { SECRET: "${SECRET:-dev-secret}" }
+    volumes: ["grades-data:/data"]
+  payments:
+    build: { context: ./services, args: { SERVICE: payments } }
+    environment: { SECRET: "${SECRET:-dev-secret}", CHAPA_KEY: "${CHAPA_KEY:-}" }
+    volumes: ["payments-data:/data"]
+  notification:
+    build: { context: ./services, args: { SERVICE: notification } }
+    environment: { SECRET: "${SECRET:-dev-secret}" }
+    volumes: ["notification-data:/data"]
+  report:
+    build: { context: ./services, args: { SERVICE: report } }
+    environment: { SECRET: "${SECRET:-dev-secret}" }
+volumes:
+  auth-data:
+  courses-data:
+  grades-data:
+  payments-data:
+  notification-data:

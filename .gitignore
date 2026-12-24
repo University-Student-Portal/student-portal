@@ -23,6 +23,8 @@ coverage/
 .data/
 uploads/
 exports/
+.env
+node_modules/
 
 # Editor and OS files
 .vscode/
@@ -30,3 +32,4 @@ exports/
 .DS_Store
 Thumbs.db
 .mf/
+

@@ -1,0 +1,24 @@
+openapi: 3.0.3
+info: { title: Student portal APIs, version: 1.0.0 }
+components:
+  securitySchemes: { bearer: { type: http, scheme: bearer } }
+security: [{ bearer: [] }]
+paths:
+  /api/auth/login:
+    post: { security: [], requestBody: { content: { application/json: { schema: { type: object, required: [username, password], properties: { username: {type: string}, password: {type: string} } } } } }, responses: { '200': {description: Token and role}, '401': {description: Wrong credentials} } }
+  /api/courses/:
+    get: { responses: { '200': {description: Course list} } }
+    post: { description: admin, requestBody: { content: { application/json: { schema: { type: object, required: [code, title], properties: { code: {type: string}, title: {type: string} } } } } }, responses: { '201': {description: Created} } }
+  /api/grades/:
+    get: { responses: { '200': {description: Own grades or all for admin} } }
+    post: { description: admin, requestBody: { content: { application/json: { schema: { type: object, required: [student, course, grade], properties: { student: {type: string}, course: {type: string}, grade: {type: string} } } } } }, responses: { '201': {description: Created} } }
+  /api/payments/:
+    get: { responses: { '200': {description: Payment list} } }
+    post: { description: student, requestBody: { content: { application/json: { schema: { type: object, required: [amount], properties: { amount: {type: number} } } } } }, responses: { '201': {description: Paid}, '400': {description: Bad amount} } }
+  /api/payments/verify:
+    post: { description: student, requestBody: { content: { application/json: { schema: { type: object, required: [ref], properties: { ref: {type: string} } } } } }, responses: { '200': {description: Current status}, '404': {description: Not found} } }
+  /api/notification/:
+    get: { responses: { '200': {description: Inbox} } }
+    post: { description: internal service token only, requestBody: { content: { application/json: { schema: { type: object, properties: { to: {type: string}, message: {type: string} } } } } }, responses: { '201': {description: Stored} } }
+  /api/report/grades:
+    get: { parameters: [{ name: course, in: query, schema: {type: string} }, { name: format, in: query, schema: {type: string, enum: [csv, pdf]} }], responses: { '200': {description: CSV or PDF file} } }
