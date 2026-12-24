@@ -1,24 +1,191 @@
 openapi: 3.0.3
-info: { title: Student portal APIs, version: 1.0.0 }
+info:
+  title: Student portal APIs
+  version: 1.1.0
+  description: >
+    REST APIs behind the nginx gateway (browser calls /api/<service>/...). Every endpoint except login
+    needs "Authorization: Bearer <token>". Roles are student and admin; an internal service role exists
+    only for service-to-service calls. Each service owns its own database.
+servers:
+  - url: http://localhost:8080
+security:
+  - bearer: []
+tags:
+  - { name: auth }
+  - { name: courses }
+  - { name: grades }
+  - { name: payments }
+  - { name: notification }
+  - { name: report }
 components:
-  securitySchemes: { bearer: { type: http, scheme: bearer } }
-security: [{ bearer: [] }]
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, description: Signed token returned by /api/auth/login (valid 1 hour) }
+  responses:
+    Unauthorized:
+      description: Missing, invalid or expired token
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Forbidden:
+      description: The role is not allowed to call this endpoint
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    BadRequest:
+      description: Missing or invalid input
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  schemas:
+    Error:
+      type: object
+      properties: { error: { type: string } }
+    Session:
+      type: object
+      properties:
+        name: { type: string }
+        role: { type: string, enum: [student, admin] }
+        token: { type: string }
+    Course:
+      type: object
+      properties: { code: { type: string }, title: { type: string } }
+    Grade:
+      type: object
+      properties: { student: { type: string }, course: { type: string }, grade: { type: string } }
+    Payment:
+      type: object
+      properties:
+        ref: { type: string }
+        student: { type: string }
+        amount: { type: number }
+        status: { type: string, enum: [paid, pending] }
+        url: { type: string, description: 'Chapa checkout link, only when status is pending' }
+    Notification:
+      type: object
+      properties: { to: { type: string }, message: { type: string }, at: { type: string, format: date-time } }
 paths:
   /api/auth/login:
-    post: { security: [], requestBody: { content: { application/json: { schema: { type: object, required: [username, password], properties: { username: {type: string}, password: {type: string} } } } } }, responses: { '200': {description: Token and role}, '401': {description: Wrong credentials} } }
+    post:
+      tags: [auth]
+      summary: Log in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties: { username: { type: string }, password: { type: string } }
+      responses:
+        '200': { description: Logged in, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
+        '401': { description: Wrong username or password, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /api/courses/:
-    get: { responses: { '200': {description: Course list} } }
-    post: { description: admin, requestBody: { content: { application/json: { schema: { type: object, required: [code, title], properties: { code: {type: string}, title: {type: string} } } } } }, responses: { '201': {description: Created} } }
+    get:
+      tags: [courses]
+      summary: List courses (student, admin)
+      responses:
+        '200': { description: Course list, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Course' } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [courses]
+      summary: Add a course (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, title]
+              properties: { code: { type: string }, title: { type: string } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/Course' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Course already exists, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /api/grades/:
-    get: { responses: { '200': {description: Own grades or all for admin} } }
-    post: { description: admin, requestBody: { content: { application/json: { schema: { type: object, required: [student, course, grade], properties: { student: {type: string}, course: {type: string}, grade: {type: string} } } } } }, responses: { '201': {description: Created} } }
+    get:
+      tags: [grades]
+      summary: List grades (a student sees only their own, an admin sees all)
+      responses:
+        '200': { description: Grade list, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Grade' } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [grades]
+      summary: Post or replace a grade (admin only). Notifies the student.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [student, course, grade]
+              properties: { student: { type: string }, course: { type: string }, grade: { type: string } }
+      responses:
+        '201': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/Grade' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /api/payments/:
-    get: { responses: { '200': {description: Payment list} } }
-    post: { description: student, requestBody: { content: { application/json: { schema: { type: object, required: [amount], properties: { amount: {type: number} } } } } }, responses: { '201': {description: Paid}, '400': {description: Bad amount} } }
+    get:
+      tags: [payments]
+      summary: List payments (a student sees only their own, an admin sees all)
+      responses:
+        '200': { description: Payment list, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Payment' } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [payments]
+      summary: Start a payment (student only). Mock provider pays at once; Chapa test mode returns a checkout url.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [amount], properties: { amount: { type: number, minimum: 0, exclusiveMinimum: true } } }
+      responses:
+        '201': { description: 'Payment created (status paid, or pending with a url)', content: { application/json: { schema: { $ref: '#/components/schemas/Payment' } } } }
+        '400': { description: Bad amount or the provider refused it, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /api/payments/verify:
-    post: { description: student, requestBody: { content: { application/json: { schema: { type: object, required: [ref], properties: { ref: {type: string} } } } } }, responses: { '200': {description: Current status}, '404': {description: Not found} } }
+    post:
+      tags: [payments]
+      summary: Check a pending payment with the provider (student only). Notifies the student when it becomes paid.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [ref], properties: { ref: { type: string } } }
+      responses:
+        '200': { description: Current payment, content: { application/json: { schema: { $ref: '#/components/schemas/Payment' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Payment not found for this student, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /api/notification/:
-    get: { responses: { '200': {description: Inbox} } }
-    post: { description: internal service token only, requestBody: { content: { application/json: { schema: { type: object, properties: { to: {type: string}, message: {type: string} } } } } }, responses: { '201': {description: Stored} } }
+    get:
+      tags: [notification]
+      summary: Inbox (a student sees only their own, an admin sees all)
+      responses:
+        '200': { description: Notifications, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Notification' } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [notification]
+      summary: Store a notification (internal, service token only; see events.asyncapi.yaml)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [to, message], properties: { to: { type: string }, message: { type: string } } }
+      responses:
+        '201': { description: Stored }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /api/report/grades:
-    get: { parameters: [{ name: course, in: query, schema: {type: string} }, { name: format, in: query, schema: {type: string, enum: [csv, pdf]} }], responses: { '200': {description: CSV or PDF file} } }
+    get:
+      tags: [report]
+      summary: Grade report with an optional course filter, as CSV or PDF (same visibility rules as /api/grades/)
+      parameters:
+        - { name: course, in: query, required: false, schema: { type: string }, description: Only this course code }
+        - { name: format, in: query, required: false, schema: { type: string, enum: [csv, pdf], default: csv } }
+      responses:
+        '200':
+          description: The report file
+          content:
+            text/csv: { schema: { type: string } }
+            application/pdf: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '502': { description: The grades service is not available, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }

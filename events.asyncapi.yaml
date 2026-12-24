@@ -1,0 +1,47 @@
+asyncapi: 2.6.0
+info:
+  title: Student portal events
+  version: 1.0.0
+  description: >
+    Business events that trigger notifications. The Grades and Payments services publish them by calling
+    the Notification service over HTTP (POST /) with an internal service token. If delivery fails the
+    publishing request still succeeds (loose coupling); the failure is only logged.
+servers:
+  notification:
+    url: notification:3000
+    protocol: http
+    description: Inside the docker network. Browsers reach the inbox through the gateway, never this endpoint.
+channels:
+  /:
+    description: Entry point of the Notification service for events.
+    publish:
+      operationId: receiveEvent
+      summary: Receive an event and store it as a notification for the student
+      bindings:
+        http: { type: request, method: POST }
+      message:
+        oneOf:
+          - $ref: '#/components/messages/GradePosted'
+          - $ref: '#/components/messages/PaymentCompleted'
+components:
+  messages:
+    GradePosted:
+      name: GradePosted
+      title: A grade was posted for a student
+      summary: Published by the Grades service after an admin saves a grade.
+      payload:
+        type: object
+        required: [to, message]
+        properties:
+          to: { type: string, description: Student username }
+          message: { type: string, example: Grade posted for SWEG5107 }
+    PaymentCompleted:
+      name: PaymentCompleted
+      title: A fee payment was completed
+      summary: Published by the Payments service when a payment becomes paid (at once with the mock provider, after verification with Chapa).
+      payload:
+        type: object
+        required: [to, message]
+        properties:
+          to: { type: string, description: Student username }
+          message: { type: string, example: Payment of 400 ETB received (fee-...) }
