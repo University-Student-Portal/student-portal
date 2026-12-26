@@ -9,3 +9,5 @@ jobs:
         with: { node-version: 22 }
       - run: node --test "test/*.test.js"
       - run: docker compose build
+        env:
+          SECRET: ci-build-only-secret
