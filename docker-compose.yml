@@ -10,27 +10,27 @@ services:
   mfe-payments: { build: ./mfe/payments }
   auth:
     build: { context: ./services, args: { SERVICE: auth } }
-    environment: { SECRET: "${SECRET:-dev-secret}" }
+    environment: { SECRET: "${SECRET:?Set SECRET in a .env file}" }
     volumes: ["auth-data:/data"]
   courses:
     build: { context: ./services, args: { SERVICE: courses } }
-    environment: { SECRET: "${SECRET:-dev-secret}" }
+    environment: { SECRET: "${SECRET:?Set SECRET in a .env file}" }
     volumes: ["courses-data:/data"]
   grades:
     build: { context: ./services, args: { SERVICE: grades } }
-    environment: { SECRET: "${SECRET:-dev-secret}" }
+    environment: { SECRET: "${SECRET:?Set SECRET in a .env file}" }
     volumes: ["grades-data:/data"]
   payments:
     build: { context: ./services, args: { SERVICE: payments } }
-    environment: { SECRET: "${SECRET:-dev-secret}", CHAPA_KEY: "${CHAPA_KEY:-}" }
+    environment: { API_KEYS: "${API_KEYS:-}", SECRET: "${SECRET:?Set SECRET in a .env file}", CHAPA_KEY: "${CHAPA_KEY:-}" }
     volumes: ["payments-data:/data"]
   notification:
     build: { context: ./services, args: { SERVICE: notification } }
-    environment: { SECRET: "${SECRET:-dev-secret}" }
+    environment: { API_KEYS: "${API_KEYS:-}", SECRET: "${SECRET:?Set SECRET in a .env file}" }
     volumes: ["notification-data:/data"]
   report:
     build: { context: ./services, args: { SERVICE: report } }
-    environment: { SECRET: "${SECRET:-dev-secret}" }
+    environment: { SECRET: "${SECRET:?Set SECRET in a .env file}" }
 volumes:
   auth-data:
   courses-data:

@@ -2,8 +2,9 @@
 <title>Student portal</title><link rel="stylesheet" href="/ds.css">
 <body>
 <script type="module">
+import { home } from '/home.js';
 import { me, api, esc, table, form, onSubmit, view, logout } from '/ds.js';
-const pages = { courses: 'Courses', grades: 'Grades', payments: 'Payments', notifications: 'Notifications' };
+const pages = { home: 'Home', courses: 'Courses', grades: 'Grades', payments: 'Payments', notifications: 'Notifications' };
 if (!me()) {
   document.body.innerHTML = `<main class="login"><p class="brand">Student portal</p>
     ${form([['username', 'Username', 'autocomplete="username"'], ['password', 'Password', 'type="password" autocomplete="current-password"']], 'Log in')}
@@ -16,10 +17,11 @@ if (!me()) {
   document.querySelector('.user button').onclick = logout;
   const main = document.querySelector('main');
   async function route() {
-    const name = Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : 'courses';
+    const name = Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : 'home';
     document.querySelectorAll('nav a').forEach(a => a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-    const page = document.createElement(name === 'notifications' ? 'section' : 'mfe-' + name);
+    const page = document.createElement(name === 'notifications' || name === 'home' ? 'section' : 'mfe-' + name);
     main.replaceChildren(page);
+    if (name === 'home') return home(page);
     if (name === 'notifications') return view(page, pages[name], async () => table(
       [['message', 'Message'], ['at', 'Received', v => esc(new Date(v).toLocaleString())]],
       (await api('notification/')).reverse(), 'No notifications yet. New grades and payments appear here.'));

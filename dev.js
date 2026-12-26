@@ -9,7 +9,10 @@ fs.mkdirSync(path.join(root, 'data'), { recursive: true });
 const children = Object.entries(ports).map(([name, port]) => spawn('node', [name + '.js'], {
   cwd: path.join(root, 'services'), stdio: 'inherit',
   env: { ...process.env, SERVICE: name, PORT: port, DB: path.join(root, 'data', name + '.db'),
-    NOTIFY_URL: `http://localhost:${ports.notification}`, GRADES_URL: `http://localhost:${ports.grades}/` }
+    NOTIFY_URL: `http://localhost:${ports.notification}`, GRADES_URL: `http://localhost:${ports.grades}/`,
+    PAYMENTS_URL: `http://localhost:${ports.payments}/`,
+    AUTH_URL: `http://localhost:${ports.auth}/`,
+    COURSES_URL: `http://localhost:${ports.courses}/` }
 }));
 const stop = () => { children.forEach(c => c.kill()); process.exit(); };
 process.on('SIGINT', stop); process.on('SIGTERM', stop);
