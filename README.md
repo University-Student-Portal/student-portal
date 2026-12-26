@@ -1,5 +1,6 @@
 # Micro-frontend student portal (starter)
 
+First: copy `.env.example` to `.env` and set `SECRET`.
 Run: `docker compose up --build`, open http://localhost:8080
 Demo logins: student1 / student, admin / admin. Tests: node --test "test/*.test.js"
 
@@ -12,15 +13,14 @@ Demo logins: student1 / student, admin / admin. Tests: node --test "test/*.test.
 | grades | grade API | token, notification |
 | payments | payment API | provider adapter, notification |
 | notification | inbox API | token |
-| report | CSV and PDF export | grades |
+| report | CSV and PDF export | grades, payments |
 
 Composition: hierarchical (shell hosts micro-frontends). Integration: nginx gateway (mediated) for browser calls, direct HTTP between services. Reused component: nginx.
 
 ## Payments
-Mock by default. For Chapa test mode: `CHAPA_KEY=CHASECK_TEST-... docker compose up --build`.
+Mock by default. For Chapa test mode (CHASECK_TEST- or CHAPA_TEST_ keys): `CHAPA_KEY=your-test-key docker compose up --build`.
 Pending payments are verified when the Payments page is opened.
 
 ## Data
 One SQLite database per service, kept in Docker volumes. `docker compose down -v` resets it.
 
-This code was generated with Claude (AI).

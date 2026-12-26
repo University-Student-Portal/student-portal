@@ -9,9 +9,9 @@ test('a payment creates a notification', async () => {
   process.env.NOTIFY_URL = await listen(notification);
   const url = await listen(payments);
   const headers = { authorization: 'Bearer ' + sign({ name: 'student1', role: 'student' }) };
-  const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ amount: 50 }) });
+  const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ feeId: 1 }) });
   assert.equal(res.status, 201);
   const inbox = await (await fetch(process.env.NOTIFY_URL, { headers })).json();
-  assert.match(inbox[0].message, /50 ETB/);
+  assert.match(inbox[0].message, /500 ETB/);
   payments.close(); notification.close();
 });

@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('assert');
 const { spawn } = require('child_process'), path = require('path');
 const { sign } = require('../services/lib');
 
-const PORTS = { auth: 4201, courses: 4202, grades: 4203, notification: 4205, report: 4206 };
+const PORTS = { auth: 4201, courses: 4202, grades: 4203, payments: 4204, notification: 4205, report: 4206 };
 const url = name => `http://localhost:${PORTS[name]}`;
 const as = (name, role) => ({ authorization: 'Bearer ' + sign({ name, role }), 'content-type': 'application/json' });
 const student = as('student1', 'student'), other = as('student2', 'student'), admin = as('admin', 'admin');
@@ -16,7 +16,7 @@ test.before(async () => {
   for (const name of Object.keys(PORTS)) {
     procs.push(spawn(process.execPath, [path.join(__dirname, '../services', name + '.js')], {
       stdio: 'ignore',
-      env: { ...process.env, DB: ':memory:', PORT: PORTS[name], NOTIFY_URL: url('notification'), GRADES_URL: url('grades') + '/' }
+      env: { ...process.env, DB: ':memory:', PORT: PORTS[name], NOTIFY_URL: url('notification'), GRADES_URL: url('grades') + '/', AUTH_URL: url('auth') + '/', COURSES_URL: url('courses') + '/', API_KEYS: 'groupa:test-key-1234567890', PAYMENTS_URL: url('payments') + '/', CHAPA_KEY: '', PAYMENT_PROVIDER: 'mock' }
     }));
   }
   for (const name of Object.keys(PORTS)) {
@@ -45,6 +45,12 @@ test('courses: everyone logged in can read, only admin can add, duplicates are r
   assert.equal((await post('courses', admin, { code: 'SWEG9999', title: 'Again' })).status, 409);
   const list = await (await call('courses', '/', { headers: student })).json();
   assert.ok(list.some(c => c.code === 'SWEG9999'));
+});
+
+test('setup: enrolments', async () => {
+  await post('courses', admin, { code: 'SWEG5105', title: 'Another course' });
+  for (const [student, code] of [['student1', 'SWEG5105'], ['student2', 'SWEG5107']])
+    assert.equal((await call('courses', '/enrolments', { method: 'POST', headers: admin, body: JSON.stringify({ student, code }) })).status, 201);
 });
 
 test('grades: students cannot post and see only their own grades', async () => {
@@ -76,4 +82,37 @@ test('report: course filter, login required and spreadsheet formulas are neutral
   assert.match(lines[1], /"'=1\+1"/, 'cell must not start with =');
   const pdf = await call('report', '/grades?format=pdf', { headers: student });
   assert.equal(pdf.headers.get('content-type'), 'application/pdf');
+});
+
+test('report: payments can be filtered by status', async () => {
+  await post('payments', student, { feeId: 1 });
+  const get = async s => (await (await call('report', '/payments?status=' + s, { headers: student })).text()).split('\n');
+  assert.equal((await get('paid')).length, 2);
+  assert.equal((await get('pending')).length, 1);
+});
+
+test('fees: only admin can add, the server sets the amount, no paying twice', async () => {
+  const send = (path, headers, body) => call('payments', path, { method: 'POST', headers, body: JSON.stringify(body) });
+  assert.equal((await send('/fees', student, { name: 'Lab fee', amount: 100 })).status, 403);
+  assert.equal((await send('/fees', admin, { name: 'Lab fee', amount: -1 })).status, 400);
+  assert.equal((await send('/fees', admin, { name: 'Lab fee', amount: 100 })).status, 201);
+  const res = await send('/', student, { feeId: 2, amount: 1 });
+  assert.equal((await res.json()).amount, 100);
+  assert.equal((await send('/', student, { feeId: 2 })).status, 409);
+});
+
+test('dues: admin sees who has not paid a new fee', async () => {
+  await call('payments', '/fees', { method: 'POST', headers: admin, body: JSON.stringify({ name: 'Exam fee', amount: 50 }) });
+  const rows = await (await call('payments', '/dues', { headers: admin })).json();
+  assert.ok(rows.some(r => r.fee === 'Exam fee' && r.status === 'unpaid'));
+  assert.equal((await call('payments', '/dues', { headers: student })).status, 403);
+});
+
+test('reuse: another app can pay and notify with only an API key', async () => {
+  const headers = { 'x-api-key': 'test-key-1234567890' };
+  const pay = await call('payments', '/checkouts', { method: 'POST', headers, body: JSON.stringify({ payer: 'u1', description: 'Ticket', amount: 20 }) });
+  assert.equal(pay.status, 201);
+  await call('notification', '/', { method: 'POST', headers, body: JSON.stringify({ to: 'u1', message: 'Hi' }) });
+  assert.equal((await (await call('notification', '/?to=u1', { headers })).json()).length, 1);
+  assert.equal((await call('payments', '/', { headers })).status, 403);
 });

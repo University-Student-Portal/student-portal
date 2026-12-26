@@ -17,8 +17,10 @@ export const table = (cols, rows, empty = 'Nothing here yet.') => rows.length
       `<tr>${cols.map(([k, , f]) => `<td>${f ? f(r[k]) : esc(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
   : `<div class="card muted">${empty}</div>`;
 export const form = (fields, action) => `<form class="card">${fields.map(([name, label, attrs = '']) =>
-  `<label>${label}<input name="${name}" ${attrs} required></label>`).join('')}<button>${action}</button><p class="msg" role="alert"></p></form>`;
-export const onSubmit = (el, fn) => el.querySelector('form')?.addEventListener('submit', async e => {
+  `<label>${label}${Array.isArray(attrs)
+    ? `<select name="${name}" required>${attrs.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>`
+    : `<input name="${name}" ${attrs} required>`}</label>`).join('')}<button>${action}</button><p class="msg" role="alert"></p></form>`;
+export const onSubmit = (el, fn, target = el.querySelector('form')) => target?.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, button = f.querySelector('button'), msg = f.querySelector('.msg');
   button.disabled = true; msg.textContent = '';
