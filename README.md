@@ -47,4 +47,4 @@ Composition: hierarchical (the shell hosts the micro-frontends). Integration: me
 
 ## History and AI use
 
-`archive/` holds an earlier React and Module Federation prototype (Git tag `prototype-module-federation`); it is not part of the submitted system. Claude (Anthropic) was used to plan and improve code, contracts, tests and documentation; all uses are listed in the project documentation.
+An earlier React and Module Federation prototype is not part of this system. It remains in the Git history under the tag `prototype-module-federation`, Claude (Anthropic) was used to plan and improve code, contracts, tests and documentation; all uses are listed in the project documentation.
